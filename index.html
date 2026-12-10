@@ -147,6 +147,12 @@
       transition: opacity 0.2s; z-index: 10;
     }
     .help-icon:hover::after, .help-icon:focus-visible::after { opacity: 1; }
+    /* Narrow screens: the tooltip spans its label instead of centring on the icon, so it never widens the page */
+    @media (max-width: 600px) {
+      .input-group label { position: relative; }
+      .help-icon { position: static; }
+      .help-icon::after { left: 0; right: 0; bottom: calc(100% + 4px); transform: none; width: auto; max-width: none; }
+    }
     @media (prefers-reduced-motion: reduce) {
       .app-container * { transition: none !important; }
     }
@@ -330,7 +336,7 @@
         <h1>Oasis Engineering ASCE 7-22 Wind Tool</h1>
         <div class="badge-counter">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-          <span id="usageCounter">Loading...</span>
+          <span id="usageCounter">Engineering Tools</span>
         </div>
       </header>
 
@@ -344,7 +350,7 @@
             <li><strong>Exposure category</strong>: Choose B (urban/suburban), C (open terrain), or D (coastal/flat) based on surrounding terrain.</li>
             <li><strong>Enclosure</strong>: Enclosed or partially open buildings use GCpi = &plusmn;0.18; partially enclosed (e.g., large unprotected openings on one wall) use &plusmn;0.55 per Table 26.13-1.</li>
             <li><strong>Topographic factor (Kzt)</strong>: 1.0 for flat sites; compute per ASCE Fig. 26.8-1 for hills, ridges, or escarpments.</li>
-            <li><strong>Roof slope (&theta;)</strong>: For &theta; &le; 10&deg;, wall GCp values are reduced 10% per the Fig. 30.3-1 footnote.</li>
+            <li><strong>Roof slope (&theta;)</strong>: For &theta; &le; 10&deg;, wall GCp values are reduced 10% per the Fig. 30.3-1 footnote. The field starts at 20&deg; (no reduction); enter your actual slope.</li>
             <li><strong>Ground elevation</strong>: Optional. Site elevation above sea level sets Ke per Table 26.9-1 (leave 0 for the conservative Ke = 1.0).</li>
             <li><strong>Effective wind area</strong>: The component's tributary area (sq ft). GCp is log-interpolated between A = 10 and A = 500 sq ft.</li>
           </ol>
@@ -408,8 +414,9 @@
           </div>
 
           <div class="input-group">
-            <label for="theta">Roof Slope, &theta; (degrees) <span class="help-icon" tabindex="0" data-tooltip="θ ≤ 10° triggers the 10% wall GCp reduction per the Fig. 30.3-1 footnote.">?</span></label>
-            <input type="number" id="theta" inputmode="decimal" placeholder="e.g. 5" value="5" step="0.1" min="0" max="90">
+            <label for="theta">Roof Slope, &theta; (degrees) <span class="help-icon" tabindex="0" data-tooltip="θ ≤ 10° triggers the 10% wall GCp reduction per the Fig. 30.3-1 footnote. 2:12 ≈ 9.5°, 3:12 ≈ 14°, 4:12 ≈ 18°, 6:12 ≈ 27°.">?</span></label>
+            <input type="number" id="theta" inputmode="decimal" placeholder="e.g. 20" value="20" step="0.1" min="0" max="90">
+            <span class="input-hint">The 20&deg; default takes no reduction. Enter your roof's slope: at 10&deg; or less (about 2:12 or flatter) the wall GCp values are reduced 10%.</span>
           </div>
 
           <div class="input-group">
@@ -528,7 +535,7 @@
 
       <footer class="lead-gen-footer">
         <h3>Need a PE Stamped Letter?</h3>
-        <p>Oasis Engineering provides fast, reliable structural consulting and PE stamped review letters for complex fenestration and custom components, licensed in 37 states.</p>
+        <p>Oasis Engineering provides fast, reliable structural consulting and PE stamped review letters for complex fenestration and custom components, licensed in 38 states.</p>
         <a href="https://www.oasisengineering.com/contact" class="btn btn-primary">Contact Our Engineers</a>
       </footer>
     </div>
@@ -536,24 +543,19 @@
 
   <script>
     // =============================================================
-    // Counter API
+    // Print date (v3.2: the usage counter was removed. Its service retired the
+    // API it called, and the badge then showed a number that was not a count.)
     // =============================================================
     document.addEventListener("DOMContentLoaded", () => {
-      fetch('https://api.counterapi.dev/v1/oasisengineering/windcalc/up')
-        .then(res => res.json())
-        .then(data => {
-          const total = (data.count || 1) + 850;
-          document.getElementById('usageCounter').textContent = `${total.toLocaleString()} Calculations Executed`;
-        })
-        .catch(() => {
-          document.getElementById('usageCounter').textContent = "Engineering Tools";
-        });
-
       const today = new Date();
       document.getElementById('printDate').textContent = "Generated on: " + today.toLocaleDateString();
     });
 
     // =============================================================
+    // v3.2 (2026-12-10). No change to the calculation. Roof slope starts at 20 deg
+    // (was 5, which applied the 10% low-slope wall reduction unless changed);
+    // usage counter removed; help tooltips kept on screen on phones.
+    //
     // ASCE 7-22 CONSTANTS
     //
     // Terrain exposure constants (Table 26.11-1):
@@ -864,7 +866,7 @@
 
     function resetApp() {
       document.querySelectorAll('.inputs-panel input[type="number"]').forEach(i => i.value = '');
-      document.getElementById('theta').value = '5';
+      document.getElementById('theta').value = '20';
       document.getElementById('kzt').value = '1.0';
       document.getElementById('elevation').value = '0';
       document.getElementById('exposure').value = 'C';
